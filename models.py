@@ -3,11 +3,13 @@
 
 
 
+# we have a model class here 
+#to map this class with the database we need to create the alchemy class so that the mapping can be completed
+#so that we can use the ORM
 
 
 
-
-from pydantic import BaseModel
+from pydantic import BaseModel , ConfigDict
 
 class ProductCreate(BaseModel):
     # ✅ Correctly indented
@@ -30,3 +32,6 @@ class Products(BaseModel):
     price: float
     description: str
     quantity: int
+
+
+    model_config = ConfigDict(from_attributes=True)
