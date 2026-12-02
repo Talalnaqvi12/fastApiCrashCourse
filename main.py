@@ -102,9 +102,9 @@
 
 
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, status,Response
 from sqlalchemy.orm import Session
-
+from sqlalchemy import select
 from database import Base, SessionLocal, engine, get_db
 from database_models import ProductDB
 from models import ProductCreate, Products
@@ -152,9 +152,9 @@ finally:
     db.close()
 
 
-@app.get("/products")
-def all_products():
-    return products_list
+# @app.get("/products")
+# def all_products():
+#     return products_list
 
 
 @app.post("/products", response_model=Products, status_code=201)
@@ -176,6 +176,9 @@ def add_products(product: ProductCreate, db: Session = Depends(get_db)):
     return db_product
 
 
+
+
+#get by id 
 @app.get("/product/{id}", response_model=Products)
 def product_by_id(id: int, db: Session = Depends(get_db)):
     product = db.query(ProductDB).filter(ProductDB.id == id).first()
@@ -188,11 +191,13 @@ def product_by_id(id: int, db: Session = Depends(get_db)):
 
 
 
+
+
     
 
 @app.get("/products", response_model=list[Products])
 def get_all_products(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    products = db.query(Product).offset(skip).limit(limit).all()
+    products = db.query(ProductDB).offset(skip).limit(limit).all()
     return products
 
 
@@ -215,4 +220,32 @@ def get_all_products(skip: int = 0, limit: int = 100, db: Session = Depends(get_
 # Save to PostgreSQL (main.py -> database.py -> PostgreSQL): db.add(db_product) stages the row, db.commit() writes it to PostgreSQL through the session's engine connection, db.refresh(db_product) loads the generated id, and get_db() closes the session when the request finishes.
 
 
+
+
+
+
+
+
+
+
+
+
+# delete by id 
+@app.delete("/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_item(item_id: int, db: Session = Depends(get_db)):
+    result =  db.execute(select(ProductDB).where(ProductDB.id == item_id))
+    print(result)
+    item = result.scalar_one_or_none()
+    
+    if not item:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, 
+            detail=f"Item with id {item_id} not found"
+        )
+    
+    db.delete(item) # Note: In SQLAlchemy 2.0, async delete IS awaited
+    db.commit()
+    
+    #return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return {"message": f"Product with id {item_id} deleted"}
 #updated main.py
